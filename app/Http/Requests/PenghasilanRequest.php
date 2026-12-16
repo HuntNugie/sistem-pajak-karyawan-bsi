@@ -29,9 +29,9 @@ class PenghasilanRequest extends FormRequest
             ],
             'masa_pajak' => ['required', 'integer', 'between:1,12'],
             'tahun_pajak' => ['required', 'integer', 'between:2020,2100'],
-            'gaji_pokok' => ['required', 'numeric', 'min:0', 'max:999999999999'],
-            'tunjangan' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
-            'iuran_pensiun' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
+            'gaji_pokok' => ['required', 'numeric', 'min:0', 'max:999999999999', 'decimal:0,2'],
+            'tunjangan' => ['nullable', 'numeric', 'min:0', 'max:999999999999', 'decimal:0,2'],
+            'iuran_pensiun' => ['nullable', 'numeric', 'min:0', 'max:999999999999', 'decimal:0,2'],
         ];
     }
 

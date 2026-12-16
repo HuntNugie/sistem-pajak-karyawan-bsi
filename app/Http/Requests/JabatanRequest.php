@@ -23,7 +23,7 @@ class JabatanRequest extends FormRequest
                 'max:100',
                 Rule::unique('jabatan', 'nama_jabatan')->ignore($jabatanId, 'id_jabatan'),
             ],
-            'tunjangan_jabatan' => ['required', 'numeric', 'min:0', 'max:999999999999'],
+            'tunjangan_jabatan' => ['required', 'numeric', 'min:0', 'max:999999999999', 'decimal:0,2'],
         ];
     }
 

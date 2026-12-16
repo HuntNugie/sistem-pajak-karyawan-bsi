@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Karyawan;
 use App\Models\Penghasilan;
 use App\Services\Pph21CalculationService;
 use Illuminate\Database\Seeder;
@@ -23,11 +22,11 @@ class PenghasilanSeeder extends Seeder
             'Back Office & Administrasi' => 5400000,
         ];
 
-        $karyawanList = Karyawan::with('jabatan')->orderBy('id_karyawan')->get();
+        $karyawanList = KaryawanSeeder::simulatedEmployees()->with('jabatan')->orderBy('id_karyawan')->get();
         $service = app(Pph21CalculationService::class);
 
         for ($bulan = 1; $bulan <= 12; $bulan++) {
-            foreach ($karyawanList as $index => $karyawan) {
+            foreach ($karyawanList as $karyawan) {
                 $namaJabatan = $karyawan->jabatan->nama_jabatan;
                 $gajiPokok = $gajiPokokByJabatan[$namaJabatan] ?? 5500000;
                 $tunjanganJabatan = (float) $karyawan->jabatan->tunjangan_jabatan;

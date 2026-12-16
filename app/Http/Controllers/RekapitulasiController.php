@@ -7,6 +7,7 @@ use App\Models\Penghasilan;
 use App\Models\Pph21;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -15,134 +16,106 @@ class RekapitulasiController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $this->extractFilters($request);
-        $baseQuery = $this->buildFilteredQuery($filters);
-
-        $summary = [
-            'jumlah_record' => (clone $baseQuery)->count(),
-            'total_bruto' => (float) (clone $baseQuery)->sum('penghasilan_bruto'),
-            'total_biaya_jabatan' => (float) (clone $baseQuery)->sum('biaya_jabatan'),
-            'total_neto' => (float) (clone $baseQuery)->sum('penghasilan_neto'),
-            'total_pph21' => (float) (clone $baseQuery)->sum('pph_terutang'),
-        ];
-
-        $rekapList = $baseQuery
-            ->orderByDesc('pph21.id_pph21')
-            ->paginate(15)
-            ->withQueryString();
-
-        $karyawanOptions = Karyawan::orderBy('nama')->get();
-        $tahunOptions = Penghasilan::select('tahun_pajak')->distinct()->orderByDesc('tahun_pajak')->pluck('tahun_pajak');
-        if ($tahunOptions->isEmpty()) {
-            $tahunOptions = collect([(int) date('Y')]);
-        }
+        $filters = $this->filters($request);
+        $query = $this->reportQuery($filters);
 
         return view('rekapitulasi.index', [
-            'rekapList' => $rekapList,
-            'summary' => $summary,
-            'karyawanOptions' => $karyawanOptions,
-            'tahunOptions' => $tahunOptions,
             'filters' => $filters,
+            'summary' => $this->summarize(clone $query),
+            'rekapList' => $query->paginate(15)->withQueryString(),
+            'karyawanOptions' => Karyawan::orderBy('nama')->get(['id_karyawan', 'nama']),
+            'tahunOptions' => Penghasilan::distinct()->pluck('tahun_pajak')->push(now()->year, $filters['tahun'])->unique()->sortDesc(),
         ]);
     }
 
     public function show(Pph21 $pph21): View
     {
-        $pph21->load(['penghasilan.karyawan.jabatan', 'penghasilan.karyawan.ptkp']);
+        $pph21->load('penghasilan.karyawan.jabatan', 'penghasilan.karyawan.ptkp');
+        $pph21->penghasilan->setRelation('pph21', $pph21);
 
         return view('rekapitulasi.show', compact('pph21'));
     }
 
     public function print(Request $request): View
     {
-        $filters = $this->extractFilters($request);
-        $records = $this->buildFilteredQuery($filters)->get();
-
-        return view('rekapitulasi.print', [
-            'records' => $records,
-            'filters' => $filters,
-            'totals' => $this->computeTotals($records),
-        ]);
+        return view('rekapitulasi.print', $this->report($request));
     }
 
     public function exportPdf(Request $request): Response
     {
-        $filters = $this->extractFilters($request);
-        $records = $this->buildFilteredQuery($filters)->get();
+        $report = $this->report($request);
+        $bulan = str_pad((string) $report['filters']['bulan'], 2, '0', STR_PAD_LEFT);
+        $tahun = $report['filters']['tahun'];
 
-        $pdf = Pdf::loadView('rekapitulasi.pdf', [
-            'records' => $records,
-            'filters' => $filters,
-            'totals' => $this->computeTotals($records),
-        ])->setPaper('a4', 'landscape');
-
-        $suffix = ($filters['bulan'] ?: 'semua') . '-' . ($filters['tahun'] ?: 'all');
-
-        return $pdf->download("rekapitulasi-pph21-bsi-astana-anyar-{$suffix}.pdf");
+        return Pdf::loadView('rekapitulasi.pdf', $report)
+            ->setPaper('a4', 'landscape')
+            ->download("rekapitulasi-pph21-{$tahun}-{$bulan}.pdf");
     }
 
-    public function exportExcel(Request $request): Response
+    private function filters(Request $request): array
     {
-        $filters = $this->extractFilters($request);
-        $records = $this->buildFilteredQuery($filters)->get();
-        $totals = $this->computeTotals($records);
-
-        $html = view('rekapitulasi.excel', compact('records', 'filters', 'totals'))->render();
-        $suffix = ($filters['bulan'] ?: 'semua') . '-' . ($filters['tahun'] ?: 'all');
-
-        return response($html, 200, [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"rekapitulasi-pph21-bsi-astana-anyar-{$suffix}.xls\"",
-            'Pragma' => 'no-cache',
-            'Expires' => '0',
+        $data = $request->validate([
+            'tahun' => ['nullable', 'integer', 'between:2020,2100'],
+            'bulan' => ['nullable', 'integer', 'between:1,12'],
+            'id_karyawan' => ['nullable', 'integer', 'exists:karyawan,id_karyawan'],
+            'jenis_perhitungan' => ['nullable', 'in:TER,PASAL_17'],
+            'status' => ['nullable', 'in:terhitung,belum_input,koreksi'],
+            'q' => ['nullable', 'string', 'max:120'],
         ]);
+        $tahun = (int) ($data['tahun'] ?? Penghasilan::max('tahun_pajak') ?? now()->year);
+        $bulan = (int) ($data['bulan'] ?? Penghasilan::where('tahun_pajak', $tahun)->max('masa_pajak') ?? now()->month);
+
+        return ['tahun' => $tahun, 'bulan' => $bulan] + $data;
     }
 
-    private function extractFilters(Request $request): array
+    private function reportQuery(array $filters): Builder
     {
-        $latestYear = Penghasilan::max('tahun_pajak') ?? (int) date('Y');
+        $bulan = $filters['bulan'];
+        $tahun = $filters['tahun'];
 
-        return [
-            'bulan' => $request->has('bulan') ? (string) $request->input('bulan') : '12',
-            'tahun' => $request->has('tahun') ? (string) $request->input('tahun') : (string) $latestYear,
-            'id_karyawan' => (string) $request->input('id_karyawan', ''),
-            'jenis_perhitungan' => (string) $request->input('jenis_perhitungan', ''),
-            'q' => trim((string) $request->input('q', '')),
-        ];
-    }
-
-    private function buildFilteredQuery(array $filters): Builder
-    {
-        return Pph21::query()
-            ->with(['penghasilan.karyawan.jabatan', 'penghasilan.karyawan.ptkp'])
-            ->whereHas('penghasilan', function ($q) use ($filters) {
-                if ($filters['bulan'] !== '') {
-                    $q->where('masa_pajak', (int) $filters['bulan']);
-                }
-                if ($filters['tahun'] !== '') {
-                    $q->where('tahun_pajak', (int) $filters['tahun']);
-                }
-                if ($filters['id_karyawan'] !== '') {
-                    $q->where('id_karyawan', (int) $filters['id_karyawan']);
-                }
-                if ($filters['q'] !== '') {
-                    $search = $filters['q'];
-                    $q->whereHas('karyawan', function ($k) use ($search) {
-                        $k->where('nama', 'like', "%{$search}%")
-                            ->orWhere('nip', 'like', "%{$search}%");
-                    });
-                }
+        return Karyawan::query()
+            ->select('karyawan.*')
+            ->leftJoin('penghasilan', function (JoinClause $join) use ($bulan, $tahun) {
+                $join->on('penghasilan.id_karyawan', '=', 'karyawan.id_karyawan')
+                    ->where('penghasilan.masa_pajak', $bulan)
+                    ->where('penghasilan.tahun_pajak', $tahun);
             })
-            ->when($filters['jenis_perhitungan'] !== '', fn ($q) => $q->where('jenis_perhitungan', $filters['jenis_perhitungan']));
+            ->leftJoin('pph21', 'pph21.id_penghasilan', '=', 'penghasilan.id_penghasilan')
+            ->with(['jabatan', 'penghasilan' => fn ($query) => $query
+                ->where('masa_pajak', $bulan)->where('tahun_pajak', $tahun)->with('pph21')])
+            ->where(fn (Builder $query) => $query->eligibleForPeriod($bulan, $tahun)->orWhereNotNull('penghasilan.id_penghasilan'))
+            ->when($filters['id_karyawan'] ?? null, fn (Builder $query, $id) => $query->where('karyawan.id_karyawan', $id))
+            ->when($filters['jenis_perhitungan'] ?? null, fn (Builder $query, $type) => $query->where('pph21.jenis_perhitungan', $type))
+            ->when(($filters['q'] ?? '') !== '', fn (Builder $query) => $query->where(
+                fn (Builder $query) => $query->where('karyawan.nama', 'like', '%'.$filters['q'].'%')->orWhere('karyawan.nip', 'like', '%'.$filters['q'].'%')
+            ))
+            ->when(($filters['status'] ?? '') === 'terhitung', fn (Builder $query) => $query->whereNotNull('pph21.id_pph21'))
+            ->when(($filters['status'] ?? '') === 'belum_input', fn (Builder $query) => $query->whereNull('penghasilan.id_penghasilan'))
+            ->when(($filters['status'] ?? '') === 'koreksi', fn (Builder $query) => $query->whereNotNull('penghasilan.id_penghasilan')->whereNull('pph21.id_pph21'))
+            ->orderBy('karyawan.nama')->orderBy('karyawan.id_karyawan');
     }
 
-    private function computeTotals($records): array
+    private function summarize(Builder $query): Karyawan
     {
+        return $query->withoutEagerLoads()->reorder()->selectRaw(
+            'COUNT(*) AS jumlah, COUNT(penghasilan.id_penghasilan) AS jumlah_input, COUNT(pph21.id_pph21) AS jumlah_terhitung,
+            SUM(penghasilan.gaji_pokok) AS gaji_pokok, SUM(penghasilan.tunjangan) AS tunjangan,
+            SUM(penghasilan.penghasilan_bruto) AS bruto, SUM(penghasilan.iuran_pensiun) AS iuran,
+            SUM(pph21.pph_terutang) AS pajak,
+            SUM(penghasilan.penghasilan_bruto - penghasilan.iuran_pensiun - pph21.pph_terutang) AS bersih'
+        )->firstOrFail();
+    }
+
+    private function report(Request $request): array
+    {
+        $filters = $this->filters($request);
+        $query = $this->reportQuery($filters);
+
         return [
-            'bruto' => (float) $records->sum('penghasilan_bruto'),
-            'biaya_jabatan' => (float) $records->sum('biaya_jabatan'),
-            'neto' => (float) $records->sum('penghasilan_neto'),
-            'pph21' => (float) $records->sum('pph_terutang'),
+            'filters' => $filters,
+            'periode' => Penghasilan::namaBulan($filters['bulan']).' '.$filters['tahun'],
+            'records' => $query->get(),
+            'summary' => $this->summarize($query),
         ];
     }
 }

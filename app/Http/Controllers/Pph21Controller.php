@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Penghasilan;
 use App\Services\Pph21CalculationService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Throwable;
 
 class Pph21Controller extends Controller
 {
@@ -16,8 +16,10 @@ class Pph21Controller extends Controller
         $tahunOptions = Penghasilan::select('tahun_pajak')->distinct()->orderByDesc('tahun_pajak')->pluck('tahun_pajak');
         $defaultYear = $tahunOptions->first() ?? (int) date('Y');
 
-        $bulan = (int) $request->input('bulan', 12);
-        $tahun = (int) $request->input('tahun', $defaultYear);
+        $request->validate(['bulan' => ['nullable', 'integer', 'between:1,12'], 'tahun' => ['nullable', 'integer', 'between:2020,2100']]);
+        $bulan = $request->integer('bulan', (int) (Penghasilan::where('tahun_pajak', $request->integer('tahun', $defaultYear))->max('masa_pajak') ?? now()->month));
+        $tahun = $request->integer('tahun', $defaultYear);
+        $tahunOptions = $tahunOptions->push(now()->year, $tahun)->unique()->sortDesc();
         $search = trim((string) $request->input('q', ''));
         $status = $request->input('status', '');
 
@@ -63,10 +65,10 @@ class Pph21Controller extends Controller
 
             return back()->with(
                 'success',
-                "PPh 21 {$penghasilan->karyawan->nama} ({$penghasilan->nama_masa_pajak} {$penghasilan->tahun_pajak}) berhasil dihitung: Rp" . number_format((float) $pph->pph_terutang, 0, ',', '.')
+                "PPh 21 {$penghasilan->karyawan->nama} ({$penghasilan->nama_masa_pajak} {$penghasilan->tahun_pajak}) berhasil dihitung: Rp".number_format((float) $pph->pph_terutang, 0, ',', '.')
             );
-        } catch (Throwable $e) {
-            return back()->with('error', 'Gagal menghitung PPh 21: ' . $e->getMessage());
+        } catch (DomainException $e) {
+            return back()->with('error', 'Gagal menghitung PPh 21: '.$e->getMessage());
         }
     }
 
@@ -89,8 +91,8 @@ class Pph21Controller extends Controller
             return redirect()
                 ->route('pph21.index', ['bulan' => $validated['bulan'], 'tahun' => $validated['tahun']])
                 ->with('success', "Berhasil menghitung PPh Pasal 21 untuk {$results->count()} karyawan periode {$namaBulan} {$validated['tahun']}.");
-        } catch (Throwable $e) {
-            return back()->with('error', 'Terjadi kesalahan saat menghitung pajak periode: ' . $e->getMessage());
+        } catch (DomainException $e) {
+            return back()->with('error', 'Terjadi kesalahan saat menghitung pajak periode: '.$e->getMessage());
         }
     }
 }

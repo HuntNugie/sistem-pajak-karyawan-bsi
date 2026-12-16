@@ -6,6 +6,7 @@ use App\Http\Requests\PenghasilanRequest;
 use App\Models\Karyawan;
 use App\Models\Penghasilan;
 use App\Services\Pph21CalculationService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,11 +17,13 @@ class PenghasilanController extends Controller
     {
         $search = trim((string) $request->input('q', ''));
         $bulan = $request->input('bulan', '');
-        $tahun = $request->input('tahun', '');
+        $tahun = $request->integer('tahun', (int) (Penghasilan::max('tahun_pajak') ?? now()->year));
         $idKaryawan = $request->input('id_karyawan', '');
 
         $penghasilanList = Penghasilan::query()
             ->with(['karyawan.jabatan', 'karyawan.ptkp', 'pph21'])
+            ->when($request->input('status') === 'terhitung', fn ($q) => $q->whereHas('pph21'))
+            ->when($request->input('status') === 'koreksi', fn ($q) => $q->whereDoesntHave('pph21'))
             ->when($search !== '', function ($q) use ($search) {
                 $q->whereHas('karyawan', function ($k) use ($search) {
                     $k->where('nama', 'like', "%{$search}%")
@@ -28,7 +31,7 @@ class PenghasilanController extends Controller
                 });
             })
             ->when($bulan !== '', fn ($q) => $q->where('masa_pajak', (int) $bulan))
-            ->when($tahun !== '', fn ($q) => $q->where('tahun_pajak', (int) $tahun))
+            ->where('tahun_pajak', $tahun)
             ->when($idKaryawan !== '', fn ($q) => $q->where('id_karyawan', (int) $idKaryawan))
             ->orderByDesc('tahun_pajak')
             ->orderByDesc('masa_pajak')
@@ -39,7 +42,7 @@ class PenghasilanController extends Controller
         $karyawanOptions = Karyawan::with('jabatan')->orderBy('nama')->get();
         $tahunOptions = Penghasilan::select('tahun_pajak')->distinct()->orderByDesc('tahun_pajak')->pluck('tahun_pajak');
         if ($tahunOptions->isEmpty()) {
-            $tahunOptions = collect([(int) date('Y')]);
+            $tahunOptions = collect([now()->year]);
         }
 
         return view('penghasilan.index', compact(
@@ -62,24 +65,7 @@ class PenghasilanController extends Controller
 
     public function store(PenghasilanRequest $request, Pph21CalculationService $service): RedirectResponse
     {
-        $data = $request->validated();
-        $data['tunjangan'] = (float) ($data['tunjangan'] ?? 0);
-        $data['iuran_pensiun'] = (float) ($data['iuran_pensiun'] ?? 0);
-        $data['penghasilan_bruto'] = (float) $data['gaji_pokok'] + $data['tunjangan'];
-
-        $penghasilan = Penghasilan::create($data);
-
-        if ($request->boolean('hitung_sekarang')) {
-            $service->calculateForPenghasilan($penghasilan);
-
-            return redirect()
-                ->route('penghasilan.index', ['bulan' => $penghasilan->masa_pajak, 'tahun' => $penghasilan->tahun_pajak])
-                ->with('success', 'Data penghasilan disimpan dan PPh Pasal 21 berhasil dihitung otomatis.');
-        }
-
-        return redirect()
-            ->route('penghasilan.index', ['bulan' => $penghasilan->masa_pajak, 'tahun' => $penghasilan->tahun_pajak])
-            ->with('success', 'Data penghasilan berhasil disimpan.');
+        return $this->save($request, $service);
     }
 
     public function edit(Penghasilan $penghasilan): View
@@ -92,28 +78,30 @@ class PenghasilanController extends Controller
 
     public function update(PenghasilanRequest $request, Penghasilan $penghasilan, Pph21CalculationService $service): RedirectResponse
     {
-        $data = $request->validated();
-        $data['tunjangan'] = (float) ($data['tunjangan'] ?? 0);
-        $data['iuran_pensiun'] = (float) ($data['iuran_pensiun'] ?? 0);
-        $data['penghasilan_bruto'] = (float) $data['gaji_pokok'] + $data['tunjangan'];
+        return $this->save($request, $service, $penghasilan);
+    }
 
-        $penghasilan->update($data);
+    public function destroy(Penghasilan $penghasilan, Pph21CalculationService $service): RedirectResponse
+    {
+        try {
+            $service->deletePenghasilan($penghasilan);
+        } catch (DomainException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
 
-        if ($penghasilan->pph21()->exists() || $request->boolean('hitung_sekarang')) {
-            $service->calculateForPenghasilan($penghasilan->fresh());
+        return redirect()->route('penghasilan.index')->with('success', 'Penghasilan dihapus dan hasil pajak terkait diperbarui.');
+    }
+
+    private function save(PenghasilanRequest $request, Pph21CalculationService $service, ?Penghasilan $penghasilan = null): RedirectResponse
+    {
+        try {
+            $record = $service->savePenghasilan($request->validated(), $penghasilan);
+        } catch (DomainException $exception) {
+            return back()->withInput()->with('error', $exception->getMessage());
         }
 
         return redirect()
-            ->route('penghasilan.index', ['bulan' => $penghasilan->masa_pajak, 'tahun' => $penghasilan->tahun_pajak])
-            ->with('success', 'Data penghasilan berhasil diperbarui.');
-    }
-
-    public function destroy(Penghasilan $penghasilan): RedirectResponse
-    {
-        $penghasilan->delete();
-
-        return redirect()
-            ->route('penghasilan.index')
-            ->with('success', 'Data penghasilan berhasil dihapus.');
+            ->route('penghasilan.index', ['bulan' => $record->masa_pajak, 'tahun' => $record->tahun_pajak])
+            ->with('success', 'Penghasilan, PPh 21, dan gaji bersih berhasil disimpan.');
     }
 }

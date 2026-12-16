@@ -6,8 +6,12 @@ use App\Http\Requests\KaryawanRequest;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\Ptkp;
+use App\Services\Pph21CalculationService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class KaryawanController extends Controller
@@ -18,6 +22,7 @@ class KaryawanController extends Controller
         $idJabatan = $request->input('id_jabatan', '');
         $statusPtkp = $request->input('status_ptkp', '');
         $kategoriTer = $request->input('kategori_ter', '');
+        $statusKerja = $request->input('status_kerja', '');
 
         $karyawanList = Karyawan::query()
             ->with(['jabatan', 'ptkp'])
@@ -32,7 +37,9 @@ class KaryawanController extends Controller
             ->when($kategoriTer !== '', function ($q) use ($kategoriTer) {
                 $q->whereHas('ptkp', fn ($p) => $p->where('kategori_ter', $kategoriTer));
             })
-            ->orderBy('id_karyawan')
+            ->when(in_array($statusKerja, ['aktif', 'berhenti'], true), fn ($q) => $q->where('status_kerja', $statusKerja))
+            ->withCount('penghasilan')
+            ->orderByDesc('id_karyawan')
             ->paginate(10)
             ->withQueryString();
 
@@ -46,7 +53,8 @@ class KaryawanController extends Controller
             'search',
             'idJabatan',
             'statusPtkp',
-            'kategoriTer'
+            'kategoriTer',
+            'statusKerja'
         ));
     }
 
@@ -60,11 +68,11 @@ class KaryawanController extends Controller
 
     public function store(KaryawanRequest $request): RedirectResponse
     {
-        Karyawan::create($request->validated());
+        $karyawan = Karyawan::createWithNip($request->safe()->except(['status_perkawinan', 'jumlah_tanggungan']));
 
         return redirect()
             ->route('karyawan.index')
-            ->with('success', 'Data karyawan berhasil ditambahkan.');
+            ->with('success', "Data karyawan berhasil ditambahkan dengan NIP {$karyawan->nip}.");
     }
 
     public function show(Karyawan $karyawan): View
@@ -86,9 +94,31 @@ class KaryawanController extends Controller
         return view('karyawan.edit', compact('karyawan', 'jabatanOptions', 'ptkpOptions'));
     }
 
-    public function update(KaryawanRequest $request, Karyawan $karyawan): RedirectResponse
+    public function update(KaryawanRequest $request, Karyawan $karyawan, Pph21CalculationService $service): RedirectResponse
     {
-        $karyawan->update($request->validated());
+        $data = $request->safe()->except(['status_perkawinan', 'jumlah_tanggungan']);
+
+        try {
+            DB::transaction(function () use ($karyawan, $data, $service) {
+                $karyawan = Karyawan::lockForUpdate()->findOrFail($karyawan->getKey());
+                if ($data['status_kerja'] === 'berhenti' && $karyawan->penghasilan()
+                    ->where(fn ($query) => $query->where('tahun_pajak', '>', $data['tahun_berhenti'])
+                        ->orWhere(fn ($query) => $query->where('tahun_pajak', $data['tahun_berhenti'])
+                            ->where('masa_pajak', '>', $data['bulan_berhenti'])))->exists()) {
+                    throw ValidationException::withMessages([
+                        'bulan_berhenti' => 'Periode berhenti mendahului penghasilan yang sudah tercatat. Koreksi penghasilan tersebut terlebih dahulu.',
+                    ]);
+                }
+                $oldYear = $karyawan->tahun_berhenti;
+                $oldMonth = $karyawan->bulan_berhenti;
+                $karyawan->update($data);
+                if ($karyawan->wasChanged(['status_kerja', 'bulan_berhenti', 'tahun_berhenti'])) {
+                    $service->employmentChanged($karyawan, $oldYear, $oldMonth);
+                }
+            });
+        } catch (DomainException $exception) {
+            return back()->withInput()->with('error', $exception->getMessage());
+        }
 
         return redirect()
             ->route('karyawan.index')
@@ -97,10 +127,18 @@ class KaryawanController extends Controller
 
     public function destroy(Karyawan $karyawan): RedirectResponse
     {
-        $karyawan->delete();
+        $deleted = DB::transaction(function () use ($karyawan) {
+            $karyawan = Karyawan::lockForUpdate()->findOrFail($karyawan->getKey());
+            if ($karyawan->penghasilan()->exists()) {
+                return false;
+            }
 
-        return redirect()
-            ->route('karyawan.index')
-            ->with('success', 'Data karyawan beserta riwayat terkait berhasil dihapus.');
+            return $karyawan->delete();
+        });
+
+        return redirect()->route('karyawan.index')->with(
+            $deleted ? 'success' : 'error',
+            $deleted ? 'Data karyawan berhasil dihapus.' : 'Karyawan memiliki riwayat penghasilan. Gunakan status berhenti untuk menjaga riwayat.',
+        );
     }
 }

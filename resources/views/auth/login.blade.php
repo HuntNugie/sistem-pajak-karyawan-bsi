@@ -1,98 +1,38 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — SIA PPh Pasal 21 | BSI KCP Astana Anyar</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <title>Masuk · SIA PPh 21</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('logo.jpeg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#F3F4F6] flex items-center justify-center p-4">
-    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-gray-200">
-        <!-- Left Panel (Dark Green Banking Identity) -->
-        <div class="bg-[#064E3B] text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
-            <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-emerald-500/15"></div>
-            <div class="absolute -left-16 -bottom-16 w-56 h-56 rounded-full bg-emerald-400/10"></div>
-
-            <div class="relative z-10">
-                <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-emerald-900/80 border border-emerald-500/40 text-xs font-medium text-emerald-200 mb-6">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span>PT Bank Syariah Indonesia Tbk</span>
-                </div>
-
-                <h1 class="text-2xl sm:text-3xl font-bold leading-snug text-white">
-                    Sistem Informasi Akuntansi PPh Pasal 21
-                </h1>
-                <p class="mt-3 text-sm text-emerald-100/90 leading-relaxed">
-                    Kantor Cabang Pembantu (KCP) Astana Anyar. Pengelolaan data karyawan, penghasilan, serta perhitungan &amp; rekapitulasi PPh Pasal 21 sesuai PP No. 58/2023 dan PMK No. 168/2023.
-                </p>
+<body class="grid min-h-dvh place-items-center bg-bank-50 p-4 text-ink antialiased sm:p-8">
+    <main class="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-bank-200 bg-white shadow-xl shadow-bank-900/5 md:grid-cols-2">
+        <section class="flex flex-col justify-between gap-9 bg-bank-700 p-7 text-white md:min-h-[510px] md:p-12">
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('logo.jpeg') }}" alt="Logo SIA PPh 21" class="size-14 rounded-2xl" width="56" height="56">
+                <p class="text-sm font-semibold">PT Bank Syariah Indonesia<br><span class="text-white/75">KCP Astana Anyar</span></p>
             </div>
-
-            <div class="relative z-10 mt-8 pt-6 border-t border-emerald-700/60 space-y-2 text-xs text-emerald-200/90">
-                <p class="font-semibold text-white">Akun Simulasi Pengembangan Lokal:</p>
-                <div class="grid grid-cols-2 gap-2 bg-[#022C22]/70 p-3 rounded-xl border border-emerald-800/70">
-                    <div>
-                        <p class="text-emerald-300 font-semibold">Admin</p>
-                        <p>User: <code class="text-white">admin</code></p>
-                        <p>Pass: <code class="text-white">password123</code></p>
-                    </div>
-                    <div>
-                        <p class="text-emerald-300 font-semibold">Pimpinan</p>
-                        <p>User: <code class="text-white">pimpinan</code></p>
-                        <p>Pass: <code class="text-white">password123</code></p>
-                    </div>
-                </div>
-                <p class="text-[11px] text-emerald-300/80">*Harap ganti password default sebelum penggunaan produksi.</p>
-            </div>
-        </div>
-
-        <!-- Right Panel (Login Form) -->
-        <div class="p-8 sm:p-10 flex flex-col justify-center">
-            <div class="mb-7">
-                <h2 class="text-2xl font-bold text-gray-900">Masuk ke Sistem</h2>
-                <p class="mt-1 text-sm text-gray-500">Gunakan username dan password akun Anda.</p>
-            </div>
-
-            @if(session('success'))
-                <div class="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            @if($errors->any())
-                <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-                    {{ $errors->first() }}
-                </div>
-            @endif
-
-            <form action="{{ route('login.attempt') }}" method="POST" class="space-y-5">
+            <div><span class="mb-4 block h-1 w-10 rounded-full bg-gold"></span><h1 class="text-3xl font-bold leading-tight tracking-tight sm:text-5xl">Administrasi PPh Pasal 21</h1><p class="mt-4 max-w-xs text-sm leading-relaxed text-white/80">Kelola penghasilan bulanan, perhitungan pajak, dan rekapitulasi karyawan.</p></div>
+        </section>
+        <section class="flex flex-col justify-center p-7 sm:p-12">
+            <h2 class="text-2xl font-bold tracking-tight">Masuk ke aplikasi</h2>
+            <p class="mt-2 text-sm text-ink/70">Gunakan akun yang diberikan oleh administrator.</p>
+            @if(session('success'))<x-alert class="mt-4">{{ session('success') }}</x-alert>@endif
+            <form action="{{ route('login.attempt') }}" method="post" class="mt-6 space-y-4">
                 @csrf
+                <x-input name="username" label="Nama pengguna" autocomplete="username" required />
                 <div>
-                    <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Username</label>
-                    <input id="username" name="username" type="text" value="{{ old('username') }}" required autofocus
-                           placeholder="Masukkan username (misal: admin)"
-                           class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none">
+                    <x-input name="password" label="Kata sandi" id="password" type="password" autocomplete="current-password" required />
+                    <button type="button" data-password="password" aria-controls="password" aria-pressed="false" class="mt-1 min-h-9 text-sm font-semibold text-bank-700">Tampilkan kata sandi</button>
                 </div>
-
-                <div>
-                    <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Password</label>
-                    <input id="password" name="password" type="password" required
-                           placeholder="Masukkan password"
-                           class="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none">
-                </div>
-
-                <div class="flex items-center justify-between text-xs">
-                    <label class="inline-flex items-center gap-2 text-gray-600 cursor-pointer">
-                        <input type="checkbox" name="remember" class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
-                        <span>Ingat sesi saya</span>
-                    </label>
-                </div>
-
-                <button type="submit"
-                        class="w-full py-3 px-4 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm shadow-sm transition cursor-pointer">
-                    Login ke Dashboard
-                </button>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remember" value="1" class="accent-bank-500"> Ingat saya</label>
+                <x-button class="w-full" data-loading="Memproses…">Masuk</x-button>
             </form>
-        </div>
-    </div>
+        </section>
+    </main>
 </body>
 </html>

@@ -4,16 +4,15 @@ namespace Database\Seeders;
 
 use App\Models\Jabatan;
 use App\Models\Karyawan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Seeder;
 
 class KaryawanSeeder extends Seeder
 {
-    public function run(): void
+    public static function records(): array
     {
-        $jabatanMap = Jabatan::pluck('id_jabatan', 'nama_jabatan');
-
         // Data simulasi fiktif & anonim untuk pengujian (12 karyawan)
-        $karyawanList = [
+        return [
             ['nip' => 'BSI-AA-001', 'nama' => 'Karyawan Simulasi 01 (Ahmad F.)',   'jabatan' => 'Branch Manager',                      'status_ptkp' => 'K/2'],
             ['nip' => 'BSI-AA-002', 'nama' => 'Karyawan Simulasi 02 (Siti N.)',    'jabatan' => 'Branch Operations & Service Manager', 'status_ptkp' => 'K/1'],
             ['nip' => 'BSI-AA-003', 'nama' => 'Karyawan Simulasi 03 (Rizky P.)',   'jabatan' => 'Relationship Manager Dana',           'status_ptkp' => 'K/3'],
@@ -28,8 +27,23 @@ class KaryawanSeeder extends Seeder
             ['nip' => 'BSI-AA-012', 'nama' => 'Karyawan Simulasi 12 (Budi T.)',    'jabatan' => 'Back Office & Administrasi',          'status_ptkp' => 'K/0'],
         ];
 
-        foreach ($karyawanList as $row) {
-            Karyawan::updateOrCreate(
+    }
+
+    public static function simulatedEmployees(): Builder
+    {
+        return Karyawan::query()->where(function (Builder $query) {
+            foreach (self::records() as $row) {
+                $query->orWhere(fn (Builder $query) => $query->where('nip', $row['nip'])->where('nama', $row['nama']));
+            }
+        });
+    }
+
+    public function run(): void
+    {
+        $jabatanMap = Jabatan::pluck('id_jabatan', 'nama_jabatan');
+
+        foreach (self::records() as $row) {
+            Karyawan::firstOrCreate(
                 ['nip' => $row['nip']],
                 [
                     'nama' => $row['nama'],

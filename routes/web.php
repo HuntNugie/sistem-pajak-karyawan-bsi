@@ -27,7 +27,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [RekapitulasiController::class, 'index'])->name('index');
         Route::get('/print', [RekapitulasiController::class, 'print'])->name('print');
         Route::get('/export-pdf', [RekapitulasiController::class, 'exportPdf'])->name('export-pdf');
-        Route::get('/export-excel', [RekapitulasiController::class, 'exportExcel'])->name('export-excel');
         Route::get('/{pph21}', [RekapitulasiController::class, 'show'])->name('show');
     });
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\StatusPtkp;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,18 +15,12 @@ class KaryawanRequest extends FormRequest
 
     public function rules(): array
     {
-        $karyawanId = $this->route('karyawan')?->id_karyawan ?? $this->route('karyawan');
-
         return [
-            'nip' => [
-                'nullable',
-                'string',
-                'max:30',
-                Rule::unique('karyawan', 'nip')->ignore($karyawanId, 'id_karyawan'),
-            ],
             'nama' => ['required', 'string', 'max:120'],
             'id_jabatan' => ['required', 'integer', 'exists:jabatan,id_jabatan'],
-            'status_ptkp' => ['required', 'string', 'exists:ptkp,status_ptkp'],
+            'status_perkawinan' => ['required', Rule::in(['TK', 'K'])],
+            'jumlah_tanggungan' => ['required', 'integer', 'between:0,3'],
+            'status_ptkp' => ['required', Rule::enum(StatusPtkp::class), 'exists:ptkp,status_ptkp'],
             'status_kerja' => ['required', Rule::in(['aktif', 'berhenti'])],
             'bulan_berhenti' => ['nullable', 'required_if:status_kerja,berhenti', 'integer', 'between:1,12'],
             'tahun_berhenti' => ['nullable', 'required_if:status_kerja,berhenti', 'integer', 'between:2020,2100'],
@@ -34,6 +29,14 @@ class KaryawanRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $perkawinan = $this->input('status_perkawinan');
+        $tanggungan = $this->input('jumlah_tanggungan');
+        $this->merge([
+            'status_ptkp' => is_string($perkawinan) && (is_string($tanggungan) || is_int($tanggungan))
+                ? $perkawinan.'/'.$tanggungan
+                : null,
+        ]);
+
         if ($this->input('status_kerja', 'aktif') === 'aktif') {
             $this->merge([
                 'bulan_berhenti' => null,
@@ -45,12 +48,11 @@ class KaryawanRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nip.unique' => 'Kode/NIP karyawan sudah digunakan.',
             'nama.required' => 'Nama karyawan wajib diisi.',
             'id_jabatan.required' => 'Jabatan wajib dipilih.',
             'id_jabatan.exists' => 'Jabatan yang dipilih tidak valid.',
             'status_ptkp.required' => 'Status PTKP wajib dipilih.',
-            'status_ptkp.exists' => 'Status PTKP yang dipilih tidak valid.',
+            'status_ptkp.exists' => 'Status PTKP belum tersedia di master parameter pajak.',
             'bulan_berhenti.required_if' => 'Bulan berhenti wajib diisi jika status kerja berhenti.',
             'tahun_berhenti.required_if' => 'Tahun berhenti wajib diisi jika status kerja berhenti.',
         ];

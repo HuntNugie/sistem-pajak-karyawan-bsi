@@ -44,6 +44,13 @@ class Penghasilan extends Model
         return $this->hasOne(Pph21::class, 'id_penghasilan', 'id_penghasilan');
     }
 
+    public function getGajiBersihAttribute(): ?float
+    {
+        return $this->pph21 === null
+            ? null
+            : round((float) $this->penghasilan_bruto - (float) $this->iuran_pensiun - (float) $this->pph21->pph_terutang, 2);
+    }
+
     public static function namaBulan(int $bulan): string
     {
         return match ($bulan) {

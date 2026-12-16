@@ -17,8 +17,6 @@ class DatabaseSeeder extends Seeder
             TarifTerSeeder::class,
             TarifPasal17Seeder::class,
             JabatanSeeder::class,
-            KaryawanSeeder::class,
-            PenghasilanSeeder::class,
         ]);
     }
 }

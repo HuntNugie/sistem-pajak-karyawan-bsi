@@ -1,2 +1,2 @@
 @props(['message' => 'Belum ada data.'])
-<p class="px-4 py-10 text-center text-sm text-ink/70">{{ $message }}</p>
+<p class="px-4 py-8 text-center text-sm text-ink/75">{{ $message }}</p>

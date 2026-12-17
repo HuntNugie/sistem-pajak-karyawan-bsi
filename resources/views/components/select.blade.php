@@ -1,6 +1,16 @@
 @props(['name', 'label'])
-<label class="block min-w-0 text-sm font-semibold">
-    {{ $label }}
-    <select name="{{ $name }}" @error($name) aria-invalid="true" @enderror {{ $attributes->class('mt-1.5 block min-h-11 w-full rounded-xl border border-bank-200 bg-white px-3 py-2 font-normal focus:border-bank-500 focus:outline-2 focus:outline-bank-200') }}>{{ $slot }}</select>
-    @error($name)<span class="mt-1 block text-xs text-red-700">{{ $message }}</span>@enderror
-</label>
+@php
+    $error = $errors->first($name);
+    $errorId = $error ? ($attributes->get('id') ?? (string) \Illuminate\Support\Str::uuid()).'-error' : null;
+    $fieldAttributes = $error
+        ? $attributes->except(['aria-describedby', 'aria-invalid'])
+        : $attributes;
+    $border = $error ? 'border-red-600' : 'border-control';
+@endphp
+<div class="min-w-0">
+    <label class="block min-w-0 text-sm font-semibold">
+        {{ $label }}
+        <select name="{{ $name }}" @if($error) aria-invalid="true" aria-describedby="{{ trim(($attributes->get('aria-describedby') ?? '').' '.$errorId) }}" @endif {{ $fieldAttributes->class('mt-1.5 block min-h-11 w-full rounded-lg border bg-surface px-3 py-2 font-normal text-ink focus:border-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-line disabled:bg-slate-100 disabled:text-slate-600 '.$border) }}>{{ $slot }}</select>
+    </label>
+    @if($error)<span id="{{ $errorId }}" class="mt-1.5 block text-sm font-normal text-red-700">{{ $error }}</span>@endif
+</div>

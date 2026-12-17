@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cetak Rekapitulasi PPh 21 · {{ $periode }}</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('logo.jpeg') }}">
+    <link rel="icon" type="image/vnd.microsoft.icon" href="{{ asset('favicon.ico') }}">
+    @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-bank-50 p-4 text-ink sm:p-6 print:bg-white print:p-0">

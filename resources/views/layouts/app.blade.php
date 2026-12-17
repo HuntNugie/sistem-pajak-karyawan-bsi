@@ -6,19 +6,22 @@
     <meta name="page-type" content="software">
     <meta name="site-kind" content="software">
     <title>@yield('title', 'Dashboard') · SIA PPh 21</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('logo.jpeg') }}">
+    <link rel="icon" type="image/vnd.microsoft.icon" href="{{ asset('favicon.ico') }}">
+    @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-bank-50 text-ink antialiased">
-    <a href="#main" class="sr-only z-50 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:rounded focus:bg-white focus:p-3">Lewati ke konten</a>
-    <div class="mx-auto min-h-screen max-w-[1680px] lg:grid lg:grid-cols-[242px_minmax(0,1fr)] lg:gap-7 lg:p-5">
-        <button type="button" data-sidebar-close data-backdrop aria-label="Tutup navigasi" class="fixed inset-0 z-30 hidden bg-ink/55 lg:hidden"></button>
-        <aside id="navigation" data-sidebar class="fixed inset-y-3 left-3 z-40 flex w-60 -translate-x-[110%] flex-col overflow-y-auto rounded-3xl bg-bank-700 p-4 text-white shadow-lg transition-transform motion-reduce:transition-none lg:sticky lg:top-5 lg:left-auto lg:h-[calc(100dvh-2.5rem)] lg:w-auto lg:translate-x-0">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-xl px-2 py-3">
-                <img src="{{ asset('logo.jpeg') }}" alt="Logo SIA PPh 21" width="44" height="44" class="size-11 rounded-xl bg-white">
-                <span><strong class="block text-lg leading-tight">SIA PPh 21</strong><span class="text-xs text-white/75">BSI KCP Astana Anyar</span></span>
-            </a>
-            <nav aria-label="Navigasi utama" class="mt-7 space-y-1">
+<body class="bg-bank-50 font-sans text-ink antialiased">
+    <div class="mx-auto min-h-dvh max-w-[100rem] lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <div data-sidebar-close data-backdrop aria-hidden="true" class="fixed inset-0 z-30 hidden bg-ink/60 lg:hidden"></div>
+        <aside id="navigation" data-sidebar aria-label="Navigasi aplikasi" class="invisible fixed inset-y-0 left-0 z-40 flex h-dvh w-72 max-w-[calc(100%_-_3rem)] -translate-x-full flex-col overflow-y-auto overscroll-contain bg-bank-900 px-4 py-5 text-white motion-safe:transition-transform lg:visible lg:sticky lg:top-0 lg:w-auto lg:max-w-none lg:translate-x-0">
+            <div class="flex items-center justify-between gap-2 border-b border-white/15 pb-5">
+                <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
+                    <img src="{{ asset('logo.jpeg') }}" alt="" width="44" height="44" class="size-11 shrink-0 rounded-lg bg-surface">
+                    <span class="text-lg font-bold leading-tight">SIA PPh 21</span>
+                </a>
+                <button type="button" data-sidebar-close aria-label="Tutup navigasi" class="grid size-11 shrink-0 place-items-center rounded-lg text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-gold lg:hidden"><span aria-hidden="true">×</span></button>
+            </div>
+            <nav aria-label="Navigasi utama" class="mt-5 space-y-1">
                 @php
                     $navigation = ['dashboard' => ['Dashboard', 'dashboard']];
                     if(auth()->user()->isAdmin()) {
@@ -34,32 +37,33 @@
                 @endphp
                 @foreach($navigation as $routeName => [$label, $icon])
                     @php($active = request()->routeIs(strtok($routeName, '.').'*'))
-                    <a href="{{ route($routeName) }}" @if($active) aria-current="page" @endif class="flex min-h-11 items-center gap-3 rounded-xl border-l-4 px-3 py-2.5 text-sm font-semibold transition {{ $active ? 'border-gold bg-white text-bank-700' : 'border-transparent text-white/90 hover:bg-white/10' }}">
+                    <a href="{{ route($routeName) }}" @if($active) aria-current="page" @endif class="flex min-h-11 items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold motion-safe:transition-colors {{ $active ? 'border-gold bg-surface text-bank-900 hover:bg-bank-100' : 'border-transparent text-white/90 hover:bg-white/10' }}">
                         <x-icon :name="$icon" class="size-4 shrink-0" />{{ $label }}
                     </a>
                 @endforeach
             </nav>
-            <div class="mt-auto pt-8 text-xs text-white/75">Administrasi pajak karyawan</div>
         </aside>
-        <div class="min-w-0 px-4 pb-10 sm:px-6 lg:px-0">
-            <header class="mb-6 flex min-h-16 items-center justify-between gap-4 border-b border-bank-200">
-                <div class="flex items-center gap-3">
-                    <x-button type="button" variant="secondary" data-sidebar-open aria-label="Buka navigasi" aria-controls="navigation" aria-expanded="false" class="lg:hidden"><x-icon name="menu" class="size-5" /></x-button>
+        <div data-sidebar-content class="min-w-0">
+            <a href="#main" class="sr-only z-50 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:rounded-lg focus:bg-surface focus:p-3">Lewati ke konten</a>
+            <header class="flex min-h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2 sm:px-6 xl:px-8">
+                <div class="flex min-w-0 items-center gap-3">
+                    <x-button type="button" variant="secondary" data-sidebar-open aria-label="Buka navigasi" aria-controls="navigation" aria-expanded="false" class="shrink-0 px-3! lg:hidden"><x-icon name="menu" class="size-5" /></x-button>
                     <span class="text-sm font-semibold text-bank-700">BSI KCP Astana Anyar</span>
                 </div>
                 <details class="relative">
-                    <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-2 text-sm font-semibold hover:bg-white">
+                    <summary aria-label="Menu akun {{ auth()->user()->nama }}" class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-bank-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
                         <span class="grid size-8 shrink-0 place-items-center rounded-full bg-bank-100 text-bank-700">{{ mb_strtoupper(mb_substr(auth()->user()->nama, 0, 1)) }}</span>
-                        <span class="hidden sm:inline">{{ auth()->user()->nama }}</span>
+                        <span class="hidden max-w-40 truncate sm:inline">{{ auth()->user()->nama }}</span>
                         <span aria-hidden="true">⌄</span>
                     </summary>
-                    <div class="absolute right-0 z-20 mt-1 w-48 rounded-xl border border-bank-200 bg-white p-3 shadow-md">
-                        <p class="mb-2 text-xs font-semibold capitalize text-ink/70">{{ auth()->user()->role }}</p>
+                    <div class="absolute right-0 z-20 mt-2 w-52 rounded-xl border border-line bg-surface p-3 shadow-md">
+                        <p class="wrap-break-word text-sm font-semibold sm:hidden">{{ auth()->user()->nama }}</p>
+                        <p class="mb-3 text-sm capitalize text-ink/75">{{ auth()->user()->role }}</p>
                         <form method="post" action="{{ route('logout') }}">@csrf<x-button variant="secondary" class="w-full">Keluar</x-button></form>
                     </div>
                 </details>
             </header>
-            <main id="main" class="space-y-5">
+            <main id="main" tabindex="-1" class="min-w-0 space-y-5 px-4 pt-5 pb-10 sm:px-6 sm:pt-7 xl:px-8">
                 @if(session('success'))<x-alert>{{ session('success') }}</x-alert>@endif
                 @if(session('error'))<x-alert tone="error">{{ session('error') }}</x-alert>@endif
                 @if($errors->any())<x-alert tone="error"><ul class="list-disc pl-4">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></x-alert>@endif

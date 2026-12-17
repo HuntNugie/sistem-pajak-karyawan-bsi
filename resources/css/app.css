@@ -10,8 +10,13 @@
     --color-bank-500: #007844;
     --color-bank-700: #005a34;
     --color-bank-900: #003c26;
+    --color-surface: #ffffff;
+    --color-line: #d6e8dd;
+    --color-control: #81998c;
+    --color-focus: #007844;
     --color-ink: #192c24;
     --color-gold: #f2b313;
 }
 
+/* Browser print sheet geometry. DomPDF defines its own page rules. */
 @page { size: A4 landscape; }

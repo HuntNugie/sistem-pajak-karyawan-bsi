@@ -103,19 +103,19 @@
         </tbody>
     </x-table>
 @elseif($tab === 'ter' || $tab === 'pasal17')
-    @include('parameter-pajak._tarif', ['isTer' => $tab === 'ter', 'rates' => $tab === 'ter' ? $tarifTerList : $tarifPasal17List])
+    @include('parameter-pajak._tarif')
 @else
     <x-card class="max-w-3xl">
         <h2 class="mb-4 text-lg font-bold">Biaya jabatan pegawai tetap</h2>
         <form method="post" action="{{ route('parameter-pajak.biaya-jabatan.update') }}" class="space-y-4">
             @csrf @method('PUT')
             <div class="grid gap-4 sm:grid-cols-3">
-                <x-input name="persentase" label="Persentase (%)" type="number" min="0" max="100" step=".01" :value="$biayaJabatan->persentase" required />
-                <x-input name="maksimal_bulanan" label="Batas bulanan (Rp)" type="number" min="0" step=".01" :value="$biayaJabatan->maksimal_bulanan" required />
-                <x-input name="maksimal_tahunan" label="Batas tahunan (Rp)" type="number" min="0" step=".01" :value="$biayaJabatan->maksimal_tahunan" required />
+                <x-input name="persentase" label="Persentase (%)" type="number" inputmode="decimal" min="0" max="100" step=".01" :value="$biayaJabatan->persentase" required />
+                <x-input name="maksimal_bulanan" label="Batas bulanan (Rp)" type="number" inputmode="decimal" min="0" max="9999999999999.99" step=".01" :value="$biayaJabatan->maksimal_bulanan" required />
+                <x-input name="maksimal_tahunan" label="Batas tahunan (Rp)" type="number" inputmode="decimal" min="0" max="9999999999999.99" step=".01" :value="$biayaJabatan->maksimal_tahunan" required />
             </div>
-            <x-input name="keterangan" label="Keterangan" :value="$biayaJabatan->keterangan" maxlength="500" />
-            <x-button>Simpan biaya jabatan</x-button>
+            <x-input name="keterangan" label="Keterangan (opsional)" :value="$biayaJabatan->keterangan" maxlength="500" />
+            <x-button data-loading="Menyimpan…">Simpan biaya jabatan</x-button>
         </form>
     </x-card>
 @endif

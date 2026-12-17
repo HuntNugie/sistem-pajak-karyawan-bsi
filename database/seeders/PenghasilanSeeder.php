@@ -7,9 +7,11 @@ use Illuminate\Database\Seeder;
 
 class PenghasilanSeeder extends Seeder
 {
+    public const TAHUN = 2026;
+
     public function run(): void
     {
-        $tahun = 2026;
+        $tahun = self::TAHUN;
 
         $gajiPokokByJabatan = [
             'Branch Manager' => 18500000,

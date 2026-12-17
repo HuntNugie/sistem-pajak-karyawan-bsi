@@ -18,5 +18,9 @@ class DatabaseSeeder extends Seeder
             TarifPasal17Seeder::class,
             JabatanSeeder::class,
         ]);
+
+        if (app()->environment('local')) {
+            $this->call(DemoSeeder::class);
+        }
     }
 }

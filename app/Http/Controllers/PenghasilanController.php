@@ -316,7 +316,8 @@ class PenghasilanController extends Controller
         }
     }
 
-    private function calculateForPenghasilan(Penghasilan $penghasilan): Pph21
+    // Kalkulasi tanpa HTTP, digunakan oleh action controller dan seeder demonstrasi.
+    public function calculateForPenghasilan(Penghasilan $penghasilan): Pph21
     {
         return DB::transaction(function () use ($penghasilan): Pph21 {
             $karyawan = Karyawan::lockForUpdate()->findOrFail($penghasilan->id_karyawan);

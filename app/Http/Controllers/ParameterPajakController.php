@@ -9,6 +9,7 @@ use App\Models\TarifPasal17;
 use App\Models\TarifTer;
 use App\StatusPtkp;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,10 +26,15 @@ class ParameterPajakController extends Controller
             $kategoriTer = 'A';
         }
 
+        $ptkpList = Ptkp::withCount('karyawan')->orderBy('status_ptkp')->get();
+        $edit = $request->query('edit');
+        $statusEdit = $tab === 'ptkp' && is_string($edit) ? StatusPtkp::tryFrom($edit) : null;
+
         return view('parameter-pajak.index', [
             'tab' => $tab,
             'kategoriTer' => $kategoriTer,
-            'ptkpList' => Ptkp::withCount('karyawan')->orderBy('status_ptkp')->get(),
+            'ptkpList' => $ptkpList,
+            'editingPtkp' => $statusEdit ? $ptkpList->firstWhere('status_ptkp', $statusEdit->value) : null,
             'tarifTerList' => TarifTer::where('kategori_ter', $kategoriTer)->orderBy('batas_bawah')->get(),
             'tarifPasal17List' => TarifPasal17::orderBy('batas_bawah')->get(),
             'biayaJabatan' => PengaturanPajak::biayaJabatanConfig(),
@@ -47,6 +53,7 @@ class ParameterPajakController extends Controller
     public function updatePtkp(ParameterPajakRequest $request, string $statusPtkp): RedirectResponse
     {
         $ptkp = Ptkp::findOrFail($statusPtkp);
+        abort_unless($ptkp->getKey() === $statusPtkp, 404);
         $status = StatusPtkp::tryFrom($statusPtkp);
         if ($status === null) {
             throw ValidationException::withMessages(['status_ptkp' => 'Status lama ini tidak termasuk daftar PTKP yang didukung.']);
@@ -59,10 +66,23 @@ class ParameterPajakController extends Controller
     public function destroyPtkp(string $statusPtkp): RedirectResponse
     {
         $ptkp = Ptkp::findOrFail($statusPtkp);
+        abort_unless($ptkp->getKey() === $statusPtkp, 404);
+        $pesanDigunakan = 'Status PTKP tidak dapat dihapus karena masih digunakan oleh karyawan.';
+
         if ($ptkp->karyawan()->exists()) {
-            return back()->with('error', 'PTKP masih digunakan oleh karyawan.');
+            return back()->with('error', $pesanDigunakan);
         }
-        $ptkp->delete();
+
+        try {
+            $ptkp->delete();
+        } catch (QueryException $exception) {
+            if ((int) ($exception->errorInfo[1] ?? 0) !== 1451
+                || ! str_contains($exception->errorInfo[2] ?? '', '`karyawan_status_ptkp_foreign`')) {
+                throw $exception;
+            }
+
+            return back()->with('error', $pesanDigunakan);
+        }
 
         return $this->saved('ptkp');
     }

@@ -32,6 +32,11 @@ enum StatusPtkp: string
         return (int) explode('/', $this->value)[1];
     }
 
+    public function labelPerkawinan(): string
+    {
+        return $this->statusPerkawinan() === 'K' ? 'Kawin' : 'Tidak kawin';
+    }
+
     public function nominalDefault(): int
     {
         return 54_000_000 + (4_500_000 * ($this->tanggungan() + (int) ($this->statusPerkawinan() === 'K')));
@@ -39,6 +44,6 @@ enum StatusPtkp: string
 
     public function label(): string
     {
-        return ($this->statusPerkawinan() === 'K' ? 'Kawin' : 'Tidak kawin').', '.$this->tanggungan().' tanggungan';
+        return $this->labelPerkawinan().', '.$this->tanggungan().' tanggungan';
     }
 }

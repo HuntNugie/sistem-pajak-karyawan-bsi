@@ -10,41 +10,96 @@
 </nav>
 @if($tab === 'ptkp')
     @php($available = array_filter(\App\StatusPtkp::cases(), fn ($status) => !$ptkpList->contains('status_ptkp', $status->value)))
-    @if($available)
+    @if($editingPtkp || $available)
         <x-card>
-            <h2 class="mb-4 text-lg font-bold">Tambah status PTKP</h2>
-            <form method="post" action="{{ route('parameter-pajak.ptkp.store') }}" data-tax-master class="grid gap-3 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end">
+            <h2 class="mb-4 text-lg font-bold">{{ $editingPtkp ? 'Edit status PTKP' : 'Tambah status PTKP' }}</h2>
+            <form method="post"
+                  action="{{ $editingPtkp ? route('parameter-pajak.ptkp.update', ['statusPtkp' => $editingPtkp->status_ptkp]) : route('parameter-pajak.ptkp.store') }}"
+                  @unless($editingPtkp) data-tax-master @endunless
+                  class="space-y-4">
                 @csrf
-                <x-select name="status_ptkp" label="Status PTKP" required>
-                    <option value="">Pilih status</option>
-                    @foreach($available as $status)<option value="{{ $status->value }}" data-nominal="{{ $status->nominalDefault() }}" data-category="{{ $status->kategoriTer() }}" @selected(old('status_ptkp') === $status->value)>{{ $status->value }} · {{ $status->label() }}</option>@endforeach
-                </x-select>
-                <x-input name="nilai_ptkp" label="Nilai (Rp)" type="number" min="0" step=".01" required />
-                <x-input name="keterangan" label="Keterangan" maxlength="150" />
-                <x-button>Tambah PTKP</x-button>
-                <p data-master-category class="text-sm text-bank-700 lg:col-span-full" aria-live="polite"></p>
+                @if($editingPtkp)
+                    @method('PUT')
+                    @php($status = \App\StatusPtkp::from($editingPtkp->status_ptkp))
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                        <span class="font-semibold">{{ $status->value }}</span>
+                        <span>{{ $status->label() }}</span>
+                        <x-badge tone="green">TER {{ $status->kategoriTer() }}</x-badge>
+                    </div>
+                @else
+                    <div>
+                        <x-select name="status_ptkp" label="Status PTKP" aria-describedby="master-ptkp-category" required>
+                            <option value="">Pilih status</option>
+                            @foreach($available as $status)
+                                <option value="{{ $status->value }}" data-nominal="{{ $status->nominalDefault() }}" data-category="{{ $status->kategoriTer() }}" @selected(old('status_ptkp') === $status->value)>{{ $status->value }} — {{ $status->label() }}</option>
+                            @endforeach
+                        </x-select>
+                        <p id="master-ptkp-category" data-master-category class="mt-2 text-sm font-semibold text-bank-700" aria-live="polite"></p>
+                    </div>
+                @endif
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-input name="nilai_ptkp" label="Nilai PTKP (Rp)" type="number" inputmode="decimal" min="0" step=".01" :value="$editingPtkp?->nilai_ptkp" required />
+                    <x-input name="keterangan" label="Keterangan (opsional)" maxlength="150" :value="$editingPtkp?->keterangan" />
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <x-button data-loading="Menyimpan…">{{ $editingPtkp ? 'Simpan perubahan' : 'Tambah PTKP' }}</x-button>
+                    @if($editingPtkp)
+                        <x-button variant="secondary" :href="route('parameter-pajak.index', ['tab' => 'ptkp'])">Batal</x-button>
+                    @endif
+                </div>
             </form>
         </x-card>
+    @else
+        <x-alert tone="info">Seluruh delapan status PTKP sudah tersedia.</x-alert>
     @endif
     <x-table>
-        <thead><tr><th scope="col">Status PTKP</th><th scope="col">TER</th><th scope="col">Nilai PTKP</th><th scope="col">Keterangan</th><th scope="col">Karyawan</th><th scope="col">Aksi</th></tr></thead>
+        <caption class="sr-only">Daftar master PTKP</caption>
+        <thead>
+            <tr>
+                <th scope="col">Kode PTKP</th>
+                <th scope="col">Status perkawinan</th>
+                <th scope="col">Tanggungan</th>
+                <th scope="col">Kategori TER</th>
+                <th scope="col" class="text-right">Nilai PTKP</th>
+                <th scope="col">Keterangan</th>
+                <th scope="col" class="text-right">Karyawan</th>
+                <th scope="col">Aksi</th>
+            </tr>
+        </thead>
         <tbody>
             @forelse($ptkpList as $ptkp)
-                <tr><td class="font-semibold">{{ $ptkp->status_ptkp }}</td><td><x-badge>{{ $ptkp->kategori_ter }}</x-badge></td><td><x-rupiah :value="$ptkp->nilai_ptkp" /></td><td>{{ $ptkp->keterangan ?: '—' }}</td><td>{{ $ptkp->karyawan_count }}</td>
+                @php($status = \App\StatusPtkp::tryFrom($ptkp->status_ptkp))
+                <tr>
+                    <td class="font-semibold">{{ $ptkp->status_ptkp }}</td>
+                    <td>{{ $status?->labelPerkawinan() ?? '—' }}</td>
+                    <td class="tabular-nums">{{ $status?->tanggungan() ?? '—' }}</td>
                     <td>
-                        <details class="min-w-24">
-                            <summary class="cursor-pointer font-semibold text-bank-700">Edit PTKP</summary>
-                            <form method="post" action="{{ route('parameter-pajak.ptkp.update', $ptkp->status_ptkp) }}" class="mt-3 grid gap-2">
-                                @csrf @method('PUT')
-                                <x-input name="nilai_ptkp" label="Nilai (Rp)" type="number" :value="$ptkp->nilai_ptkp" min="0" step=".01" required />
-                                <x-input name="keterangan" label="Keterangan" :value="$ptkp->keterangan" maxlength="150" />
-                                <x-button>Simpan</x-button>
-                            </form>
-                            @if(!$ptkp->karyawan_count)<div class="mt-2"><x-delete-form :action="route('parameter-pajak.ptkp.destroy', $ptkp->status_ptkp)" /></div>@endif
-                        </details>
+                        <x-badge :tone="$status ? 'green' : 'neutral'">{{ $status?->kategoriTer() ?? $ptkp->kategori_ter }}</x-badge>
+                        @if($status && $ptkp->kategori_ter !== $status->kategoriTer())
+                            <p class="mt-1 text-xs text-amber-900">Kategori tersimpan {{ $ptkp->kategori_ter }}</p>
+                        @elseif(!$status)
+                            <p class="mt-1 text-xs text-amber-900">Kode di luar cakupan enum</p>
+                        @endif
+                    </td>
+                    <td><x-rupiah :value="$ptkp->nilai_ptkp" /></td>
+                    <td class="max-w-64 wrap-break-word">{{ $ptkp->keterangan ?: '—' }}</td>
+                    <td class="text-right tabular-nums">{{ $ptkp->karyawan_count }}</td>
+                    <td>
+                        <div class="flex items-center gap-2">
+                            @if($status)
+                                <x-button variant="secondary" :href="route('parameter-pajak.index', ['tab' => 'ptkp', 'edit' => $ptkp->status_ptkp])">Edit</x-button>
+                            @endif
+                            @if($ptkp->karyawan_count)
+                                <x-badge>Sedang digunakan</x-badge>
+                            @else
+                                <x-delete-form :action="route('parameter-pajak.ptkp.destroy', ['statusPtkp' => $ptkp->status_ptkp])" :message="'Hapus status PTKP '.$ptkp->status_ptkp.'?'" />
+                            @endif
+                        </div>
                     </td>
                 </tr>
-            @empty<tr><td colspan="6"><x-empty-state /></td></tr>@endforelse
+            @empty
+                <tr><td colspan="8"><x-empty-state message="Belum ada status PTKP yang ditambahkan." /></td></tr>
+            @endforelse
         </tbody>
     </x-table>
 @elseif($tab === 'ter' || $tab === 'pasal17')

@@ -97,7 +97,7 @@ class RekapitulasiController extends Controller
 
     private function summarize(Builder $query): Karyawan
     {
-        return $query->withoutEagerLoads()->reorder()->selectRaw(
+        return $query->withoutEagerLoads()->reorder()->select([])->selectRaw(
             'COUNT(*) AS jumlah, COUNT(penghasilan.id_penghasilan) AS jumlah_input, COUNT(pph21.id_pph21) AS jumlah_terhitung,
             SUM(penghasilan.gaji_pokok) AS gaji_pokok, SUM(penghasilan.tunjangan) AS tunjangan,
             SUM(penghasilan.penghasilan_bruto) AS bruto, SUM(penghasilan.iuran_pensiun) AS iuran,

@@ -1,7 +1,20 @@
-@php($status = \App\StatusPtkp::tryFrom($karyawan->status_ptkp ?? ''))
-@php($selected = old('status_perkawinan', $status?->statusPerkawinan() ?? 'TK').'/'.old('jumlah_tanggungan', $status?->tanggungan() ?? 0))
-@php($selectedPtkp = $ptkpOptions->firstWhere('status_ptkp', $selected))
+@php
+    $status = \App\StatusPtkp::tryFrom($karyawan->status_ptkp ?? '');
+    $perkawinan = old('status_perkawinan', $status?->statusPerkawinan() ?? (isset($karyawan) ? '' : 'TK'));
+    $tanggungan = old('jumlah_tanggungan', $status?->tanggungan() ?? (isset($karyawan) ? '' : 0));
+    $tanggungan = is_string($tanggungan) || is_int($tanggungan) ? (string) $tanggungan : '';
+    $masters = $ptkpOptions->keyBy('status_ptkp');
+    $statuses = \App\StatusPtkp::cases();
+    $selected = collect($statuses)->first(fn ($item) => $item->statusPerkawinan() === $perkawinan && (string) $item->tanggungan() === $tanggungan);
+    $selectedPtkp = $selected ? $masters->get($selected->value) : null;
+    $hasSupportedMaster = collect($statuses)->contains(fn ($item) => $masters->has($item->value));
+@endphp
 <x-card class="max-w-4xl">
+    @if($jabatanOptions->isEmpty() || !$hasSupportedMaster)
+        <x-alert tone="warning" class="mb-4">Sediakan master jabatan dan status PTKP yang didukung sebelum menyimpan karyawan.</x-alert>
+    @elseif(isset($karyawan) && !$status)
+        <x-alert tone="warning" class="mb-4">Status PTKP tersimpan {{ $karyawan->status_ptkp }} berada di luar daftar yang didukung. Pilih status perkawinan dan tanggungan untuk memperbaruinya.</x-alert>
+    @endif
     <form method="post" action="{{ isset($karyawan) ? route('karyawan.update', $karyawan) : route('karyawan.store') }}" class="space-y-6" data-employee-form>
         @csrf @isset($karyawan) @method('PUT') @endisset
         <div class="grid gap-4 sm:grid-cols-2">
@@ -18,18 +31,28 @@
             </x-select>
             <p class="self-end rounded-xl bg-bank-50 p-3 text-sm" data-job-allowance aria-live="polite">Pilih jabatan untuk melihat tunjangan.</p>
             <x-select name="status_perkawinan" label="Status perkawinan" required>
-                <option value="TK" @selected(old('status_perkawinan', $status?->statusPerkawinan()) !== 'K')>Tidak kawin</option>
-                <option value="K" @selected(old('status_perkawinan', $status?->statusPerkawinan()) === 'K')>Kawin</option>
+                <option value="">Pilih status perkawinan</option>
+                <option value="TK" @selected($perkawinan === 'TK')>Tidak kawin</option>
+                <option value="K" @selected($perkawinan === 'K')>Kawin</option>
             </x-select>
             <x-select name="jumlah_tanggungan" label="Jumlah tanggungan" required>
-                @foreach(range(0,3) as $count)<option value="{{ $count }}" @selected((int)old('jumlah_tanggungan', $status?->tanggungan() ?? 0) === $count)>{{ $count }} orang</option>@endforeach
+                <option value="">Pilih jumlah tanggungan</option>
+                @foreach(range(0,3) as $count)<option value="{{ $count }}" @selected($tanggungan === (string) $count)>{{ $count }} orang</option>@endforeach
             </x-select>
         </div>
         <div class="rounded-xl bg-bank-50 p-4 text-sm">
             <span class="font-semibold">Status PTKP otomatis</span>
-            <p data-ptkp-preview aria-live="polite" class="mt-1">{{ $selected }} @if($selectedPtkp) · TER {{ \App\StatusPtkp::tryFrom($selected)?->kategoriTer() }} · <x-rupiah :value="$selectedPtkp->nilai_ptkp" /> @else · Belum tersedia di master PTKP @endif</p>
-            @foreach($ptkpOptions as $ptkp)
-                <span hidden data-ptkp="{{ $ptkp->status_ptkp }}" data-category="{{ \App\StatusPtkp::tryFrom($ptkp->status_ptkp)?->kategoriTer() }}" data-nominal="{{ $ptkp->nilai_ptkp }}"></span>
+            <p data-ptkp-preview aria-live="polite" class="mt-1">
+                @if($selectedPtkp)
+                    {{ $selected->value }} · TER {{ $selected->kategoriTer() }} · <x-rupiah :value="$selectedPtkp->nilai_ptkp" />
+                @elseif($selected)
+                    {{ $selected->value }} · TER {{ $selected->kategoriTer() }} · Belum tersedia di master PTKP
+                @else
+                    Pilih status perkawinan dan jumlah tanggungan.
+                @endif
+            </p>
+            @foreach($statuses as $option)
+                <span hidden data-ptkp="{{ $option->value }}" data-marital="{{ $option->statusPerkawinan() }}" data-dependents="{{ $option->tanggungan() }}" data-category="{{ $option->kategoriTer() }}" data-nominal="{{ $masters->get($option->value)?->nilai_ptkp }}"></span>
             @endforeach
         </div>
         <x-select name="status_kerja" label="Status kerja" required>
@@ -43,6 +66,6 @@
             </x-select>
             <x-input name="tahun_berhenti" label="Tahun berhenti" type="number" min="2020" max="2100" :value="$karyawan->tahun_berhenti ?? null" />
         </div>
-        <div class="flex gap-2"><x-button>Simpan karyawan</x-button><x-button variant="secondary" :href="route('karyawan.index')">Batal</x-button></div>
+        <div class="flex gap-2"><x-button :disabled="$jabatanOptions->isEmpty() || !$hasSupportedMaster">Simpan karyawan</x-button><x-button variant="secondary" :href="route('karyawan.index')">Batal</x-button></div>
     </form>
 </x-card>

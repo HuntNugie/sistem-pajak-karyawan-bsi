@@ -6,7 +6,6 @@ use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\ParameterPajakController;
 use App\Http\Controllers\PenghasilanController;
-use App\Http\Controllers\Pph21Controller;
 use App\Http\Controllers\RekapitulasiController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,7 +22,7 @@ Route::middleware('auth')->group(function () {
     // Akses Admin & Pimpinan
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::prefix('rekapitulasi')->name('rekapitulasi.')->group(function () {
+    Route::middleware('role:admin,pimpinan')->prefix('rekapitulasi')->name('rekapitulasi.')->group(function () {
         Route::get('/', [RekapitulasiController::class, 'index'])->name('index');
         Route::get('/print', [RekapitulasiController::class, 'print'])->name('print');
         Route::get('/export-pdf', [RekapitulasiController::class, 'exportPdf'])->name('export-pdf');
@@ -32,8 +31,10 @@ Route::middleware('auth')->group(function () {
 
     // Akses Khusus Admin
     Route::middleware('role:admin')->group(function () {
-        Route::resource('karyawan', KaryawanController::class);
+        Route::match(['put', 'patch'], '/karyawan/{karyawan}', [PenghasilanController::class, 'updateKaryawan'])->name('karyawan.update');
+        Route::resource('karyawan', KaryawanController::class)->except(['update']);
         Route::resource('jabatan', JabatanController::class)->except(['show']);
+        Route::post('/penghasilan/preview', [PenghasilanController::class, 'preview'])->name('penghasilan.preview');
         Route::resource('penghasilan', PenghasilanController::class)->except(['show']);
 
         Route::prefix('parameter-pajak')->name('parameter-pajak.')->group(function () {
@@ -58,9 +59,8 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::prefix('pph21')->name('pph21.')->group(function () {
-            Route::get('/', [Pph21Controller::class, 'index'])->name('index');
-            Route::post('/hitung-periode', [Pph21Controller::class, 'calculatePeriod'])->name('calculate-period');
-            Route::post('/hitung/{penghasilan}', [Pph21Controller::class, 'calculateSingle'])->name('calculate-single');
+            Route::post('/hitung-periode', [PenghasilanController::class, 'calculatePeriod'])->name('calculate-period');
+            Route::post('/hitung/{penghasilan}', [PenghasilanController::class, 'calculateSingle'])->name('calculate-single');
         });
     });
 });

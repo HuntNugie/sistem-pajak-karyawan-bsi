@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\StatusPtkp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -83,6 +84,24 @@ class Karyawan extends Model
     public function getKodeKaryawanAttribute(): string
     {
         return $this->nip ?: 'KRY-'.str_pad((string) $this->id_karyawan, 3, '0', STR_PAD_LEFT);
+    }
+
+    public function getKategoriTerAttribute(): ?string
+    {
+        return StatusPtkp::tryFrom($this->status_ptkp)?->kategoriTer() ?? $this->ptkp?->kategori_ter;
+    }
+
+    public function scopeInTerCategory(Builder $query, string $category): void
+    {
+        $knownStatuses = array_map(fn (StatusPtkp $status): string => $status->value, StatusPtkp::cases());
+        $matchingStatuses = array_map(
+            fn (StatusPtkp $status): string => $status->value,
+            array_filter(StatusPtkp::cases(), fn (StatusPtkp $status): bool => $status->kategoriTer() === $category),
+        );
+
+        $query->where(fn (Builder $rows) => $rows->whereIn('status_ptkp', $matchingStatuses)
+            ->orWhere(fn (Builder $legacy) => $legacy->whereNotIn('status_ptkp', $knownStatuses)
+                ->whereHas('ptkp', fn (Builder $ptkp) => $ptkp->where('kategori_ter', $category))));
     }
 
     public function scopeEligibleForPeriod(Builder $query, int $bulan, int $tahun): void

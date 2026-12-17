@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Penghasilan;
-use App\Services\Pph21CalculationService;
 use Illuminate\Database\Seeder;
 
 class PenghasilanSeeder extends Seeder
@@ -23,10 +22,12 @@ class PenghasilanSeeder extends Seeder
         ];
 
         $karyawanList = KaryawanSeeder::simulatedEmployees()->with('jabatan')->orderBy('id_karyawan')->get();
-        $service = app(Pph21CalculationService::class);
 
         for ($bulan = 1; $bulan <= 12; $bulan++) {
             foreach ($karyawanList as $karyawan) {
+                if (! $karyawan->canReceiveIncome($bulan, $tahun)) {
+                    continue;
+                }
                 $namaJabatan = $karyawan->jabatan->nama_jabatan;
                 $gajiPokok = $gajiPokokByJabatan[$namaJabatan] ?? 5500000;
                 $tunjanganJabatan = (float) $karyawan->jabatan->tunjangan_jabatan;
@@ -41,7 +42,7 @@ class PenghasilanSeeder extends Seeder
                 $iuranPensiun = round($gajiPokok * 0.02, 0);
                 $bruto = $gajiPokok + $tunjangan;
 
-                $penghasilan = Penghasilan::updateOrCreate(
+                Penghasilan::firstOrCreate(
                     [
                         'id_karyawan' => $karyawan->id_karyawan,
                         'masa_pajak' => $bulan,
@@ -54,8 +55,6 @@ class PenghasilanSeeder extends Seeder
                         'penghasilan_bruto' => $bruto,
                     ]
                 );
-
-                $service->calculateForPenghasilan($penghasilan);
             }
         }
     }

@@ -30,7 +30,6 @@
                             'jabatan.index' => ['Master Jabatan', 'briefcase'],
                             'parameter-pajak.index' => ['Parameter Pajak', 'settings'],
                             'penghasilan.index' => ['Input Penghasilan', 'wallet'],
-                            'pph21.index' => ['Monitoring PPh 21', 'calculator'],
                         ];
                     }
                     $navigation['rekapitulasi.index'] = ['Rekapitulasi', 'report'];

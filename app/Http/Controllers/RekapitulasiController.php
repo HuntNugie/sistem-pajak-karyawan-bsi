@@ -21,9 +21,9 @@ class RekapitulasiController extends Controller
 
         return view('rekapitulasi.index', [
             'filters' => $filters,
+            'periode' => Penghasilan::namaBulan($filters['bulan']).' '.$filters['tahun'],
             'summary' => $this->summarize(clone $query),
-            'rekapList' => $query->paginate(15)->withQueryString(),
-            'karyawanOptions' => Karyawan::orderBy('nama')->get(['id_karyawan', 'nama']),
+            'rekapList' => $query->paginate(15)->appends($filters),
             'tahunOptions' => Penghasilan::distinct()->pluck('tahun_pajak')->push(now()->year, $filters['tahun'])->unique()->sortDesc(),
         ]);
     }
@@ -57,7 +57,6 @@ class RekapitulasiController extends Controller
         $data = $request->validate([
             'tahun' => ['nullable', 'integer', 'between:2020,2100'],
             'bulan' => ['nullable', 'integer', 'between:1,12'],
-            'id_karyawan' => ['nullable', 'integer', 'exists:karyawan,id_karyawan'],
             'jenis_perhitungan' => ['nullable', 'in:TER,PASAL_17'],
             'status' => ['nullable', 'in:terhitung,belum_input,koreksi'],
             'q' => ['nullable', 'string', 'max:120'],
@@ -84,11 +83,14 @@ class RekapitulasiController extends Controller
             ->with(['jabatan', 'penghasilan' => fn ($query) => $query
                 ->where('masa_pajak', $bulan)->where('tahun_pajak', $tahun)->with('pph21')])
             ->where(fn (Builder $query) => $query->eligibleForPeriod($bulan, $tahun)->orWhereNotNull('penghasilan.id_penghasilan'))
-            ->when($filters['id_karyawan'] ?? null, fn (Builder $query, $id) => $query->where('karyawan.id_karyawan', $id))
             ->when($filters['jenis_perhitungan'] ?? null, fn (Builder $query, $type) => $query->where('pph21.jenis_perhitungan', $type))
-            ->when(($filters['q'] ?? '') !== '', fn (Builder $query) => $query->where(
-                fn (Builder $query) => $query->where('karyawan.nama', 'like', '%'.$filters['q'].'%')->orWhere('karyawan.nip', 'like', '%'.$filters['q'].'%')
-            ))
+            ->when(($filters['q'] ?? '') !== '', function (Builder $query) use ($filters): void {
+                $pattern = '%'.$filters['q'].'%';
+                $query->where(fn (Builder $rows) => $rows->where('karyawan.nama', 'like', $pattern)
+                    ->orWhere('karyawan.nip', 'like', $pattern)
+                    ->orWhere('pph21.rincian_perhitungan->nama_karyawan', 'like', $pattern)
+                    ->orWhere('pph21.rincian_perhitungan->nip', 'like', $pattern));
+            })
             ->when(($filters['status'] ?? '') === 'terhitung', fn (Builder $query) => $query->whereNotNull('pph21.id_pph21'))
             ->when(($filters['status'] ?? '') === 'belum_input', fn (Builder $query) => $query->whereNull('penghasilan.id_penghasilan'))
             ->when(($filters['status'] ?? '') === 'koreksi', fn (Builder $query) => $query->whereNotNull('penghasilan.id_penghasilan')->whereNull('pph21.id_pph21'))
@@ -115,7 +117,7 @@ class RekapitulasiController extends Controller
             'filters' => $filters,
             'periode' => Penghasilan::namaBulan($filters['bulan']).' '.$filters['tahun'],
             'records' => $query->get(),
-            'summary' => $this->summarize($query),
+            'summary' => $this->summarize(clone $query),
         ];
     }
 }

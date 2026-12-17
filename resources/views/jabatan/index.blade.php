@@ -2,7 +2,7 @@
 @section('title', 'Master Jabatan')
 
 @section('content')
-<x-page-header title="Master Jabatan" description="Kelola jabatan dan tunjangan default karyawan.">
+<x-page-header title="Master Jabatan" description="Kelola jabatan serta nilai awal gaji pokok dan tunjangan.">
     <x-button :href="route('jabatan.create')">Tambah jabatan</x-button>
 </x-page-header>
 <x-card>
@@ -22,6 +22,7 @@
         <tr>
             <th scope="col">Kode</th>
             <th scope="col">Jabatan</th>
+            <th scope="col" class="text-right">Gaji pokok default</th>
             <th scope="col" class="text-right">Tunjangan default</th>
             <th scope="col" class="text-right">Jumlah karyawan</th>
             <th scope="col">Aksi</th>
@@ -32,6 +33,7 @@
             <tr>
                 <td class="whitespace-nowrap tabular-nums">{{ $jabatan->kode_jabatan }}</td>
                 <td class="max-w-64 wrap-break-word font-semibold">{{ $jabatan->nama_jabatan }}</td>
+                <td><x-rupiah :value="$jabatan->gaji_pokok_default" /></td>
                 <td><x-rupiah :value="$jabatan->tunjangan_jabatan" /></td>
                 <td class="text-right tabular-nums">{{ $jabatan->karyawan_count }}</td>
                 <td>
@@ -46,7 +48,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="5"><x-empty-state :message="$search !== '' || $tunjanganFilter !== '' ? 'Tidak ada jabatan yang cocok dengan filter.' : 'Belum ada jabatan yang ditambahkan.'" /></td></tr>
+            <tr><td colspan="6"><x-empty-state :message="$search !== '' || $tunjanganFilter !== '' ? 'Tidak ada jabatan yang cocok dengan filter.' : 'Belum ada jabatan yang ditambahkan.'" /></td></tr>
         @endforelse
     </tbody>
 </x-table>

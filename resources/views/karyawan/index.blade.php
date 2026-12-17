@@ -30,8 +30,8 @@
     <thead><tr><th scope="col">NIP</th><th scope="col">Nama</th><th scope="col">Jabatan</th><th scope="col">PTKP</th><th scope="col">TER</th><th scope="col">Status kerja</th><th scope="col">Aksi</th></tr></thead>
     <tbody>
         @forelse($karyawanList as $row)
-            <tr><td>{{ $row->nip ?: '—' }}</td><td><a class="font-semibold text-bank-700 hover:underline" href="{{ route('karyawan.show', $row) }}">{{ $row->nama }}</a></td><td>{{ $row->jabatan->nama_jabatan }}</td><td>{{ $row->status_ptkp }}</td><td>{{ $row->ptkp->kategori_ter }}</td><td><x-badge :tone="$row->status_kerja === 'aktif' ? 'green' : 'neutral'">{{ ucfirst($row->status_kerja) }}</x-badge></td>
-                <td><div class="flex gap-2"><x-button variant="secondary" :href="route('karyawan.edit', $row)">Edit</x-button>@if(!$row->penghasilan_count)<x-delete-form :action="route('karyawan.destroy', $row)" />@endif</div></td></tr>
+            <tr><td>{{ $row->nip ?: '—' }}</td><td><a class="font-semibold text-bank-700 hover:underline" href="{{ route('karyawan.show', $row) }}">{{ $row->nama }}</a></td><td>{{ $row->jabatan->nama_jabatan }}</td><td>{{ $row->status_ptkp }}</td><td>{{ $row->kategori_ter }}</td><td><x-badge :tone="$row->status_kerja === 'aktif' ? 'green' : 'neutral'">{{ ucfirst($row->status_kerja) }}</x-badge></td>
+                <td><div class="flex items-center gap-2"><x-button variant="secondary" :href="route('karyawan.show', $row)">Detail</x-button><x-button variant="secondary" :href="route('karyawan.edit', $row)">Edit</x-button>@if(!$row->penghasilan_count)<x-delete-form :action="route('karyawan.destroy', $row)" :message="'Hapus data karyawan '.$row->nama.'?'" />@else<x-badge>Memiliki riwayat</x-badge>@endif</div></td></tr>
         @empty<tr><td colspan="7"><x-empty-state message="Karyawan tidak ditemukan." /></td></tr>@endforelse
     </tbody>
 </x-table>

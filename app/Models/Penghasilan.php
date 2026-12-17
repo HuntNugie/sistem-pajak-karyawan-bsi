@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Penghasilan extends Model
 {
+    public const MAX_NOMINAL = '9999999999999.99';
+
     protected $table = 'penghasilan';
 
     protected $primaryKey = 'id_penghasilan';
@@ -25,6 +28,7 @@ class Penghasilan extends Model
     protected function casts(): array
     {
         return [
+            'id_karyawan' => 'integer',
             'masa_pajak' => 'integer',
             'tahun_pajak' => 'integer',
             'gaji_pokok' => 'decimal:2',
@@ -48,7 +52,17 @@ class Penghasilan extends Model
     {
         return $this->pph21 === null
             ? null
-            : round((float) $this->penghasilan_bruto - (float) $this->iuran_pensiun - (float) $this->pph21->pph_terutang, 2);
+            : (float) $this->netAfterTax($this->pph21->pph_terutang);
+    }
+
+    public function grossFromComponents(): string
+    {
+        return (string) BigDecimal::of($this->gaji_pokok)->plus($this->tunjangan);
+    }
+
+    public function netAfterTax(string $tax): string
+    {
+        return (string) BigDecimal::of($this->penghasilan_bruto)->minus($this->iuran_pensiun)->minus($tax)->toScale(2);
     }
 
     public static function namaBulan(int $bulan): string

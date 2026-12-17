@@ -29,7 +29,8 @@ class JabatanRequest extends FormRequest
                 'max:100',
                 $namaUnik,
             ],
-            'tunjangan_jabatan' => ['required', 'numeric', 'min:0', 'max:999999999999', 'decimal:0,2'],
+            'gaji_pokok_default' => ['nullable', 'numeric', 'min:0', 'max:'.Jabatan::MAX_GAJI_POKOK_DEFAULT, 'decimal:0,2'],
+            'tunjangan_jabatan' => ['required', 'numeric', 'min:0', 'max:'.Jabatan::MAX_TUNJANGAN, 'decimal:0,2'],
         ];
     }
 
@@ -49,6 +50,10 @@ class JabatanRequest extends FormRequest
             'nama_jabatan.string' => 'Nama jabatan harus berupa teks.',
             'nama_jabatan.max' => 'Nama jabatan maksimal :max karakter.',
             'nama_jabatan.unique' => 'Nama jabatan sudah terdaftar.',
+            'gaji_pokok_default.numeric' => 'Gaji pokok default harus berupa angka.',
+            'gaji_pokok_default.min' => 'Gaji pokok default tidak boleh kurang dari Rp0.',
+            'gaji_pokok_default.max' => 'Gaji pokok default maksimal Rp9.999.999.999.999,99.',
+            'gaji_pokok_default.decimal' => 'Gaji pokok default boleh memiliki maksimal dua angka desimal.',
             'tunjangan_jabatan.required' => 'Isi tunjangan jabatan dengan nominal yang valid.',
             'tunjangan_jabatan.numeric' => 'Tunjangan jabatan harus berupa angka.',
             'tunjangan_jabatan.min' => 'Tunjangan jabatan tidak boleh kurang dari Rp0.',

@@ -16,7 +16,7 @@
         tr { page-break-inside: avoid; }
         th, td { padding: 4pt 3pt; border-bottom: .5pt solid #d6e8dd; vertical-align: top; word-wrap: break-word; }
         th { text-align: left; background: #e6f2ec; color: #005a34; }
-        td.amount { text-align: right; }
+        th.amount, td.amount { text-align: right; }
         .note { font-size: 7pt; }
         .signature { width: 145pt; margin: 18pt 0 0 auto; text-align: center; page-break-inside: avoid; }
         .signature div { margin-top: 34pt; border-bottom: .5pt solid #192c24; }
@@ -37,7 +37,7 @@
         </colgroup>
         @include('rekapitulasi._table')
     </table>
-    <p class="note">Tanda — menunjukkan nominal belum tersedia.</p>
+    <p class="note">{{ $summary->jumlah_input }} sudah input · {{ $summary->jumlah - $summary->jumlah_input }} belum input · {{ $summary->jumlah_terhitung }} terhitung. Tanda — menunjukkan nominal yang belum tersedia. Total gaji bersih mencakup penghasilan yang sudah dihitung.</p>
     <div class="signature">Pimpinan KCP Astana Anyar<div></div></div>
 </body>
 </html>

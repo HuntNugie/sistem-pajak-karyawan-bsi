@@ -7,7 +7,7 @@
     $person = $income->karyawan;
     $detail = $pph21->rincian_perhitungan ?? [];
 @endphp
-<x-page-header title="Detail PPh 21" :description="$person->nama.' · '.$income->nama_masa_pajak.' '.$income->tahun_pajak">
+<x-page-header title="Detail PPh 21" :description="($detail['nama_karyawan'] ?? $person->nama).' · '.$income->nama_masa_pajak.' '.$income->tahun_pajak">
     <x-button variant="secondary" :href="route('rekapitulasi.index', ['bulan' => $income->masa_pajak, 'tahun' => $income->tahun_pajak])">Kembali ke rekapitulasi</x-button>
 </x-page-header>
 <x-card>
@@ -20,7 +20,10 @@
 </x-card>
 <x-card>
     <h2 class="text-lg font-bold">Rincian perhitungan pajak</h2>
-    <p class="mt-1 text-sm">{{ $detail['metode'] ?? $pph21->jenis_perhitungan }} · PTKP {{ $detail['status_ptkp'] ?? $person->status_ptkp }}</p>
+    <p class="mt-1 text-sm">{{ $detail['metode'] ?? $pph21->jenis_perhitungan }} · PTKP {{ $detail['status_ptkp'] ?? $person->status_ptkp }} · {{ $detail['nama_jabatan'] ?? $person->jabatan->nama_jabatan }}</p>
+    @foreach($detail['peringatan'] ?? [] as $message)
+        <p class="mt-2 text-sm text-amber-950">{{ $message }}</p>
+    @endforeach
     @if($pph21->jenis_perhitungan === 'TER')
         <p class="mt-3 text-sm">Tarif {{ number_format((float) $pph21->tarif_ter, 2, ',', '.') }}% dari bruto bulanan.</p>
     @else

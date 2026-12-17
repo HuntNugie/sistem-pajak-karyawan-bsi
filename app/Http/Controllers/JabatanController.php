@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\JabatanRequest;
 use App\Models\Jabatan;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -57,16 +58,24 @@ class JabatanController extends Controller
 
     public function destroy(Jabatan $jabatan): RedirectResponse
     {
+        $redirect = redirect()->route('jabatan.index');
+        $pesanDigunakan = 'Jabatan tidak dapat dihapus karena masih digunakan oleh karyawan.';
+
         if ($jabatan->karyawan()->exists()) {
-            return redirect()
-                ->route('jabatan.index')
-                ->with('error', 'Jabatan tidak dapat dihapus karena masih digunakan oleh data karyawan.');
+            return $redirect->with('error', $pesanDigunakan);
         }
 
-        $jabatan->delete();
+        try {
+            $jabatan->delete();
+        } catch (QueryException $exception) {
+            if ((int) ($exception->errorInfo[1] ?? 0) !== 1451
+                || ! str_contains($exception->errorInfo[2] ?? '', '`karyawan_id_jabatan_foreign`')) {
+                throw $exception;
+            }
 
-        return redirect()
-            ->route('jabatan.index')
-            ->with('success', 'Data jabatan berhasil dihapus.');
+            return $redirect->with('error', $pesanDigunakan);
+        }
+
+        return $redirect->with('success', 'Data jabatan berhasil dihapus.');
     }
 }

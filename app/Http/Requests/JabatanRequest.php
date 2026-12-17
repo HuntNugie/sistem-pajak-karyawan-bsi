@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Jabatan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,14 +15,19 @@ class JabatanRequest extends FormRequest
 
     public function rules(): array
     {
-        $jabatanId = $this->route('jabatan')?->id_jabatan ?? $this->route('jabatan');
+        $jabatan = $this->route('jabatan');
+        $namaUnik = Rule::unique('jabatan', 'nama_jabatan');
+
+        if ($jabatan instanceof Jabatan) {
+            $namaUnik->ignore($jabatan);
+        }
 
         return [
             'nama_jabatan' => [
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('jabatan', 'nama_jabatan')->ignore($jabatanId, 'id_jabatan'),
+                $namaUnik,
             ],
             'tunjangan_jabatan' => ['required', 'numeric', 'min:0', 'max:999999999999', 'decimal:0,2'],
         ];
@@ -40,10 +46,14 @@ class JabatanRequest extends FormRequest
     {
         return [
             'nama_jabatan.required' => 'Nama jabatan wajib diisi.',
+            'nama_jabatan.string' => 'Nama jabatan harus berupa teks.',
+            'nama_jabatan.max' => 'Nama jabatan maksimal :max karakter.',
             'nama_jabatan.unique' => 'Nama jabatan sudah terdaftar.',
-            'tunjangan_jabatan.required' => 'Tunjangan jabatan wajib diisi (isi 0 jika tidak ada).',
+            'tunjangan_jabatan.required' => 'Isi tunjangan jabatan dengan nominal yang valid.',
             'tunjangan_jabatan.numeric' => 'Tunjangan jabatan harus berupa angka.',
             'tunjangan_jabatan.min' => 'Tunjangan jabatan tidak boleh kurang dari Rp0.',
+            'tunjangan_jabatan.max' => 'Tunjangan jabatan maksimal Rp999.999.999.999.',
+            'tunjangan_jabatan.decimal' => 'Tunjangan jabatan boleh memiliki maksimal dua angka desimal.',
         ];
     }
 }

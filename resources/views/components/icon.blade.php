@@ -8,6 +8,10 @@
         @case('wallet') <path d="M20 9V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h15v10H6a3 3 0 0 1-3-3V7m14 8h1"/> @break
         @case('calculator') <rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8m-8 4h1m6 0h1m-8 4h1m6 0h1m-8 3h1m6 0h1"/> @break
         @case('report') <path d="M5 3h10l4 4v14H5zm9 0v5h5M8 12h8m-8 4h8"/> @break
+        @case('panel-left-open') <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m5-11 3 3-3 3"/> @break
+        @case('panel-left-close') <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m8-11-3 3 3 3"/> @break
+        @case('chevron-down') <path d="m6 9 6 6 6-6"/> @break
+        @case('close') <path d="m6 6 12 12M18 6 6 18"/> @break
         @default <path d="M3 6h18M3 12h18M3 18h18"/>
     @endswitch
 </svg>

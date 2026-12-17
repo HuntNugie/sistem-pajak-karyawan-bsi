@@ -1,78 +1,22 @@
-function initializeSidebar() {
-    const sidebar = document.querySelector('[data-sidebar]');
-    const toggle = document.querySelector('[data-sidebar-open]');
-    const backdrop = document.querySelector('[data-backdrop]');
-    const content = document.querySelector('[data-sidebar-content]');
-    if (!sidebar || !toggle || !backdrop || !content) return;
+import './modules/login.js';
+import { initializeClock } from './modules/clock.js';
+import { initializeSidebar } from './modules/sidebar.js';
 
-    const desktop = window.matchMedia('(min-width: 64rem)');
-    const closeButton = sidebar.querySelector('[data-sidebar-close]');
-    let open = false;
+function initializeAccountMenu() {
+    const account = document.querySelector('[data-app-account]');
+    if (!account) return;
 
-    function setOpen(requested) {
-        open = requested && !desktop.matches;
-        sidebar.classList.toggle('-translate-x-full', !open);
-        sidebar.classList.toggle('invisible', !open);
-        backdrop.classList.toggle('hidden', !open);
-        sidebar.inert = !desktop.matches && !open;
-        content.inert = open;
-        document.body.classList.toggle('overflow-hidden', open);
-        toggle.setAttribute('aria-expanded', String(open));
+    account.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !account.open) return;
 
-        if (open) {
-            sidebar.setAttribute('role', 'dialog');
-            sidebar.setAttribute('aria-modal', 'true');
-            closeButton?.focus();
-        } else {
-            sidebar.removeAttribute('role');
-            sidebar.removeAttribute('aria-modal');
-        }
-    }
-
-    function closeSidebar() {
-        setOpen(false);
-        toggle.focus();
-    }
-
-    toggle.addEventListener('click', () => setOpen(true));
-    closeButton?.addEventListener('click', closeSidebar);
-    backdrop.addEventListener('click', closeSidebar);
-    desktop.addEventListener('change', () => {
-        const previousFocus = document.activeElement;
-        setOpen(false);
-
-        if (desktop.matches && (previousFocus === closeButton || previousFocus === toggle)) {
-            sidebar.querySelector('a')?.focus();
-        } else if (!desktop.matches && sidebar.contains(previousFocus)) {
-            toggle.focus();
-        }
+        event.preventDefault();
+        account.open = false;
+        account.querySelector('summary').focus();
     });
 
-    document.addEventListener('keydown', (event) => {
-        if (!open) return;
-
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            closeSidebar();
-        }
-
-        if (event.key === 'Tab') {
-            const focusable = sidebar.querySelectorAll('a[href], button:not([disabled])');
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (!first || !last) return;
-
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        }
+    document.addEventListener('click', (event) => {
+        if (!account.contains(event.target)) account.open = false;
     });
-
-    setOpen(false);
 }
 
 function initializeFeedback() {
@@ -162,6 +106,8 @@ function initializeFormSubmission() {
 }
 
 initializeSidebar();
+initializeClock(document.querySelector('[data-app-clock]'));
+initializeAccountMenu();
 initializeFeedback();
 initializeFormSubmission();
 
